@@ -1,0 +1,44 @@
+# ---------------------------------------------------------------------------
+# Big media — NEVER commit. GoPro .360 files are ~1 GB+ each.
+# ---------------------------------------------------------------------------
+exempelvideo/
+*.360
+*.mp4
+*.mov
+*.MP4
+*.MOV
+*.insv
+*.jpg
+*.jpeg
+*.png
+# keep a branding logo if you ever want one tracked: un-ignore it explicitly
+!assets/logo_square.png
+
+# ---------------------------------------------------------------------------
+# Pipeline runtime dirs (mounted as Docker volumes — see compose.yaml)
+# ---------------------------------------------------------------------------
+in/
+out/
+state/
+secrets/
+*.gpx
+
+# ---------------------------------------------------------------------------
+# Secrets / OAuth
+# ---------------------------------------------------------------------------
+client_secret*.json
+gsv_token.json
+
+# max2sphere antialiasing lookup-table cache (regenerated on demand)
+*.data
+
+# ---------------------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+*.egg-info/
+.pytest_cache/

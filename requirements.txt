@@ -1,0 +1,16 @@
+# streetview-pipeline runtime deps
+# System tools (ffmpeg, ffprobe, exiftool, magick, max2sphere) are NOT pip
+# packages — see README / Dockerfile.
+
+# Google OAuth2 + token refresh (auth.py, uploader.py)
+google-auth>=2.28
+google-auth-oauthlib>=1.2
+
+# HTTP for the Street View Publish REST API (uploader.py).
+# We talk REST directly instead of google-api-python-client: the Publish API
+# discovery doc is thin and a resumable PUT to a raw uploadUrl is cleaner with
+# requests anyway.
+requests>=2.31
+
+# Folder watcher (watch.py)
+watchdog>=4.0

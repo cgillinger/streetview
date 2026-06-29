@@ -116,13 +116,48 @@ verifiera hela kedjan innan du kör skarpa, långa filer.
 
 ## 6. Filer i repot
 ```
-CLAUDE_TASK.md      # byggspec (lämna till Claude Code)
+CLAUDE_TASK.md      # byggspec
 README.md           # detta dokument
-gpx_validate.py     # GPS-gap-gate (klar)
-nadir.py            # nadir-logga (klar)
-pipeline.py         # orkestrering per fil  (att bygga)
-watch.py            # mapp-watcher           (att bygga)
-auth.py             # OAuth engångsflöde     (att bygga)
-uploader.py         # Publish API + poll     (att bygga)
-stitch.py           # max2sphere + sampling  (att bygga)
+requirements.txt    # pip-beroenden (systemverktyg står i Dockerfile)
+Dockerfile          # ffmpeg + exiftool + ImageMagick v7 + max2sphere
+compose.yaml        # volym-mountar + env
+
+gpx_validate.py     # GPS-gap-gate (förskriven)
+nadir.py            # nadir-logga (förskriven)
+gpx.fmt             # ExifTool-mall: GPMF -> trkpt-rader (används av gpmf.py)
+
+gpmf.py             # extraherar kamerans inbäddade GPS ur .360 -> GPX
+stitch.py           # ström-detektering + max2sphere + distanssampling + repack
+state.py            # SQLite-state (idempotens, status-persistens)
+auth.py             # OAuth2 engångsflöde + tyst förnyelse
+uploader.py         # Publish API: startUpload -> create -> poll (utbytbar telemetri)
+pipeline.py         # orkestrering per fil
+watch.py            # mapp-watcher (container-entrypoint)
 ```
+
+## 7. Designval som kom ur riktig testdata
+
+Två saker visade sig på en faktisk Max-`.360` och är inbyggda i pipelinen:
+
+- **Tidsankare = första GPS-fixen, inte `creation_time`.** Max taggar
+  `creation_time` i *lokal tid* och vid inspelningens *slut*. Att lita på den
+  felseekar varje frame **och** får `gpx_validate.check_overlap()` att felaktigt
+  underkänna en korrekt kamera-GPS-fil (NO_OVERLAP_GPS). Den inbäddade GPMF-GPS:en
+  är äkta UTC, så vi ankrar på den. Overlap-grinden körs bara för *extern* GPX,
+  mot den pålitliga starten.
+
+- **Telemetri-väg = `rawGpsTimeline`** (primär). `gpx_validate` producerar redan
+  rena per-segment-GPX:er som mappar 1:1 mot Pose-poster, utan binär CAMM-muxning.
+  CAMM finns som dokumenterad utbytespunkt (`uploader.Camm`).
+
+> **Verifierat mot en riktig `.360` (och i den byggda Docker-imagen):**
+> ström-detektering, GPMF-extraktion, distanssampling, max2sphere-stitch
+> (4096×1344 EAC ×2 → 4096×2048 equirektangulär), nadir-polärwarp (IM7),
+> VFR-repack med spherical-metadata, GPS-grind och telemetri-bygge.
+> Det **enda** otestade steget är den skarpa OAuth-uppladdningen till Publish
+> API:t — den kräver din Google Cloud-token (README §3).
+>
+> max2sphere-CLI:t: mallen tar **två** `%d` (spårnummer 0/5 + frame-nummer),
+> infiler heter `track0_frame00001.jpg` / `track5_frame00001.jpg`, output via
+> `-o`. Repots Makefile råkar checka in en macOS-`.o` — Dockerfilen kör därför
+> `make clean` först.
