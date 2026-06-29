@@ -1,0 +1,21 @@
+#------------------------------------------------------------------------------
+# gpx.fmt — ExifTool print-format template: GPMF GPS samples -> trkpt lines.
+#
+# Used by gpmf.py:  exiftool -ee -p gpx.fmt -api LargeFileSupport=1 in.360
+#
+# Emits ONE self-contained <trkpt> line per GPS sample, nothing else — no GPX
+# header/footer. gpmf.py parses these lines and writes the real, well-formed
+# GPX 1.1 via gpx_validate.write_gpx(). Two reasons it's body-only:
+#
+#   * ExifTool's #[TRAIL] is tied to per-file output and is silently dropped
+#     when the last -ee pseudo-document yields nothing (GoPro Max always has
+#     such a trailing doc) -> a HEAD/TRAIL template produces UNCLOSED XML.
+#   * Letting our own writer emit the container guarantees the exact GPX 1.1
+#     namespace gpx_validate.read_gpx() expects, and round-trips through the
+#     same TrackPoint type the rest of the pipeline uses.
+#
+# Gating the whole element on $gpsdatetime makes timestamp-less documents (the
+# rounded summary doc, boundary docs) vanish cleanly instead of leaving a stray
+# </trkpt>. Altitude is intentionally omitted (Street View ignores it).
+#------------------------------------------------------------------------------
+#[BODY]<trkpt lat="$gpslatitude#" lon="$gpslongitude#"><time>${gpsdatetime#;my @t=split /[: ]/,$_;$_=sprintf("%s-%s-%sT%s:%s:%sZ",@t[0..5])}</time></trkpt>

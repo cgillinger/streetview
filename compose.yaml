@@ -1,0 +1,27 @@
+services:
+  pipeline:
+    build: .
+    volumes:
+      - ./in:/data/in              # drop .360 (+ optional matching .gpx) here
+      - ./out:/data/out            # intermediate frames + per-file work dirs
+      - ./state:/data/state        # SQLite: file -> sequence id -> status
+      - ./secrets:/data/secrets:ro # client_secret.json + gsv_token.json
+    environment:
+      # --- paths (match the volume mounts above) ---
+      IN_DIR: /data/in
+      OUT_DIR: /data/out
+      STATE_DB: /data/state/pipeline.db
+      GSV_CLIENT_SECRET: /data/secrets/client_secret.json
+      GSV_TOKEN: /data/secrets/gsv_token.json
+      # --- tuning ---
+      FRAME_DISTANCE_M: "3"                       # one frame per N metres
+      NADIR_LOGO: ""                              # e.g. /data/secrets/logo_square.png
+      NADIR_PCT: "25"
+      REFRESH_INTERVAL_S: "300"                   # how often to poll Google for status
+      LOG_LEVEL: INFO
+    restart: unless-stopped
+    # Stitching 5.6K is CPU-bound — give it cores.
+    # deploy:
+    #   resources:
+    #     limits:
+    #       cpus: "8"
